@@ -45,9 +45,6 @@ Ogni studente risponde della postazione che usa.
 L'abbigliamento deve essere adatto all'ambiente scolastico. In palestra servono scarpe da
 ginnastica pulite, diverse da quelle con cui si arriva a scuola.
 
-## Fumo
-È vietato fumare, anche sigarette elettroniche, in tutto l'istituto, compreso il cortile.
-
 ## Uscite didattiche
 Per partecipare a un'uscita didattica serve l'autorizzazione firmata da un genitore,
 consegnata almeno tre giorni prima. La quota si paga entro la stessa data.
