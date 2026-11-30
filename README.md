@@ -74,6 +74,18 @@ uv sync
 
 `uv sync` serve ogni volta: installa le librerie e i moduli nuovi arrivati con il codice.
 
+## Problemi comuni durante le lezioni
+
+| Problema | Soluzione |
+|---|---|
+| Manca la cartella della lezione (per esempio `lezione3`) | Il codice arriva il giorno della lezione: dalla cartella del progetto lancia `git pull` e poi `uv sync`. Non creare la cartella a mano e non scaricare lo zip: al prossimo `git pull` avresti dei conflitti |
+| `No module named 'openai'` (o un'altra libreria) | Lancia i file con `uv run`, non con `python`: `uv run lezione3/01_prima_chiamata.py`. Se non basta, `uv sync`. Non serve `pip install`: installerebbe la libreria fuori dal progetto |
+| VS Code sottolinea `from openai import OpenAI`: "Impossibile risolvere l'importazione" | È l'editor che non usa l'ambiente del progetto: con `uv run` il programma funziona lo stesso. Per togliere l'avviso: `Ctrl+Shift+P` (`Cmd+Shift+P` su Mac) → **Python: Select Interpreter** → quello nella cartella `.venv` |
+| Non trova un file o una cartella (`No such file or directory`) | Lancia i comandi dalla cartella del progetto, `Hackersgen-Agent-AI`, non da dentro `lezione3`. In VS Code apri la cartella del progetto con **File → Apri cartella**: il terminale integrato parte già da lì |
+| `git pull` si ferma perché hai modificato dei file (`Your local changes would be overwritten`) | Metti da parte le tue modifiche con `git stash`, poi `git pull` e `uv sync`. Per riprenderle: `git stash pop` |
+
+Per i problemi di installazione (Ollama, uv, Windows) guarda [SETUP.md](SETUP.md#problemi-frequenti).
+
 ## Come usare l'AI per farti aiutare
 
 Usare un assistente AI (ChatGPT, Gemini, Claude...) per capire un errore o un concetto è
