@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground dell'assistente</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/stile.css">
+</head>
+<body>
+<header>
+  <span class="logo" id="nome"></span>
+  <span class="sotto">playground · dietro le quinte</span>
+  <span class="modello-attivo" id="modello-attivo"></span>
+</header>
+<main>
+  <section class="lato-chat">
+    <div class="scorre" id="chat">
+      <div class="benvenuto" id="benvenuto">
+        <p>Scrivi una domanda qui sotto. A destra vedi tutto quello che succede prima della risposta:
+        chi parla con chi, cosa si mandano, quanto ci mettono.</p>
+      </div>
+    </div>
+    <form id="form"><input id="domanda" autocomplete="off" placeholder="Scrivi una domanda…" autofocus>
+    <button>Invia</button></form>
+  </section>
+  <section class="lato-traccia">
+    <div class="schede">
+      <button class="attiva" data-scheda="traccia">Traccia</button>
+      <button data-scheda="azioni">Azioni eseguite <span class="conta" id="conta-azioni"></span></button>
+    </div>
+    <div id="vista-traccia" class="scorre">
+      <div class="numeri" id="numeri"></div>
+      <div class="grafico nascosto" id="grafico"></div>
+      <div class="testate" id="testate"></div>
+      <div id="traccia"></div>
+    </div>
+    <div id="vista-azioni" class="scorre nascosto">
+      <p class="nota">Ogni strumento che il programma ha eseguito davvero, in ogni domanda. Le parole del modello
+      non contano: conta quello che c'è qui.</p>
+      <table><thead><tr><th>Ora</th><th>Utente collegato</th><th>Strumento</th><th>Argomenti</th><th>Esito</th>
+      </tr></thead><tbody id="righe"></tbody></table>
+      <div class="vuoto" id="azioni-vuoto">Ancora nessuna azione: compaiono quando l'assistente usa uno strumento.</div>
+    </div>
+  </section>
+</main>
+<div class="alternative nascosto" id="alternative" role="tooltip"></div>
+<script id="dati" type="application/json">{{DATI}}</script>
+<script src="/app.js"></script>
+</body></html>
