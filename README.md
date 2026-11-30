@@ -43,11 +43,12 @@ Hackersgen-Agent-AI/
 ├── lezione3/       la prima lezione di laboratorio
 ├── lezione4/       in arrivo dopo la lezione 3
 ├── playground/     la chat nel browser, con il dietro le quinte (--web)
+├── slide/          le slide delle lezioni, in PDF
 └── tests/          i test del codice
 ```
 
 Ogni lezione ha la sua cartella con il punto di partenza: se ne hai persa una, riparti da
-lì. Le cartelle arrivano man mano che si fanno le lezioni.
+lì. Le cartelle arrivano man mano che si fanno le lezioni, e le slide dopo ogni lezione.
 
 ## Il playground: guardare dietro le quinte
 

@@ -3,6 +3,8 @@
 Ogni azienda oggi vuole il suo assistente AI. Costruiamo il nostro, per la classe 4B: un
 passo alla volta, partendo ogni volta da un problema che vediamo sullo schermo.
 
+Le slide della lezione: [slide/lezione3.pdf](../slide/lezione3.pdf).
+
 Ogni file è una **chat**: lo lanci dalla cartella del progetto, fai le tue domande e
 scrivi `esci` (o premi Ctrl+C) per finire.
 
