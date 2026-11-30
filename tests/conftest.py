@@ -1,4 +1,4 @@
-"""Make scuola/ importable the same way the server imports its own modules."""
+"""Rende importabili i moduli di scuola/ nello stesso modo in cui li importa il server."""
 
 import sys
 from pathlib import Path

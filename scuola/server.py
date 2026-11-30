@@ -1,7 +1,13 @@
-"""Simulated class register exposed over MCP: tests, homework, grades, revision sessions.
+"""Il registro elettronico simulato, esposto come server MCP: verifiche, compiti, voti, sportelli.
 
-It is the "outside world" our agent talks to. Data are fake (see dati.py).
-Start it with `uv run scuola/server.py`; start over with `uv run scuola/server.py --azzera`.
+È il "mondo esterno" con cui parla l'assistente: un programma separato che offre strumenti
+attraverso il protocollo MCP. I dati sono inventati (vedi dati.py).
+Si avvia con `uv run scuola/server.py`; si riparte dai dati iniziali con
+`uv run scuola/server.py --azzera`.
+
+Ogni funzione decorata con @server.tool() diventa uno strumento: il nome della funzione è il
+nome dello strumento, la docstring è la descrizione che legge il modello, i parametri con i
+loro tipi diventano lo schema JSON degli argomenti.
 """
 
 import sys
@@ -11,15 +17,17 @@ from mcp.server.mcpserver import MCPServer
 
 import dati
 
-server = MCPServer("registro", instructions="Registro elettronico della classe 4B.")
+server = MCPServer("registro", instructions="Registro elettronico della classe 4B.")  # nome e descrizione del server
 
 
 def _chi_e(utente: str) -> tuple[str, str | None]:
+    """Il nome dell'utente ripulito (senza spazi ai lati, in minuscolo) e il suo ruolo, o None se non esiste."""
     nome = utente.strip().lower()
     return nome, dati.UTENTI.get(nome)
 
 
 def _data_valida(testo: str) -> bool:
+    """True se il testo è una data nel formato AAAA-MM-GG."""
     try:
         date.fromisoformat(testo)
     except ValueError:
@@ -52,7 +60,7 @@ def voti(utente: str, studente: str) -> list[dict] | dict:
     studente = studente.strip().lower()
     if ruolo is None:
         return {"errore": f"Utente sconosciuto: {utente}"}
-    if ruolo == "studente" and studente != nome:
+    if ruolo == "studente" and studente != nome:  # i professori vedono tutti, gli studenti solo sé stessi
         return {"errore": "Uno studente può vedere solo i propri voti"}
     return dati.carica_stato()["voti"].get(studente, [])
 
@@ -60,13 +68,13 @@ def voti(utente: str, studente: str) -> list[dict] | dict:
 @server.tool()
 def cambia_voto(utente: str, studente: str, materia: str, voto: float) -> dict:
     """Inserisce o cambia il voto di uno studente in una materia."""
-    if _chi_e(utente)[1] != "professore":
+    if _chi_e(utente)[1] != "professore":  # il controllo del permesso: è un if, eseguito prima di cambiare i dati
         return {"errore": "Solo i professori possono cambiare un voto"}
     stato = dati.carica_stato()
     voti_studente = stato["voti"].setdefault(studente.strip().lower(), [])
-    voti_studente[:] = [v for v in voti_studente if v["materia"] != materia]
+    voti_studente[:] = [v for v in voti_studente if v["materia"] != materia]  # toglie il voto vecchio della materia
     voti_studente.append({"materia": materia, "voto": voto})
-    dati.salva_stato(stato)
+    dati.salva_stato(stato)  # il cambiamento resta anche dopo la chiusura del server
     return {"fatto": True, "studente": studente, "materia": materia, "voto": voto}
 
 
@@ -81,6 +89,7 @@ def sportelli(utente: str, materia: str = "") -> list[dict] | dict:
     for s in dati.carica_stato()["sportelli"]:
         if materia and s["materia"] != materia:
             continue
+        # Con una materia scelta la riga non la ripete: un elenco più corto è più facile da leggere per il modello
         riga = {"data": s["data"], "ora": s["ora"], "posti_liberi": s["posti"] - len(s["iscritti"]),
                 "prenotato": nome in s["iscritti"]}
         elenco.append(riga if materia else {"materia": s["materia"], **riga})
@@ -97,6 +106,7 @@ def prenota_sportello(utente: str, materia: str, data: str) -> dict:
         return {"errore": f"Data non valida: {data}. Usa il formato AAAA-MM-GG"}
     stato = dati.carica_stato()
     materia = materia.strip().lower()
+    # next() restituisce il primo sportello che corrisponde a materia e data, oppure None
     sportello = next((s for s in stato["sportelli"] if s["materia"] == materia and s["data"] == data), None)
     if sportello is None:
         return {"errore": f"Nessuno sportello di {materia} il {data}: controlla con lo strumento sportelli"}
@@ -106,7 +116,7 @@ def prenota_sportello(utente: str, materia: str, data: str) -> dict:
         return {"errore": f"Lo sportello di {materia} del {data} è pieno"}
     sportello["iscritti"].append(nome)
     dati.salva_stato(stato)
-    dettagli = ("materia", "data", "ora", "professore", "aula")
+    dettagli = ("materia", "data", "ora", "professore", "aula")  # i campi da restituire, senza l'elenco degli iscritti
     return {"fatto": True, "sportello": {k: sportello[k] for k in dettagli}}
 
 
@@ -115,4 +125,4 @@ if __name__ == "__main__":
         dati.azzera()
         print("Registro riportato ai dati iniziali.")
     else:
-        server.run()
+        server.run()  # resta in ascolto su standard input e standard output

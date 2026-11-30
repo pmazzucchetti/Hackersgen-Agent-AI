@@ -1,4 +1,4 @@
-"""Rules of the simulated class register: who can read and change what."""
+"""Le regole del registro simulato: chi può leggere e cambiare cosa."""
 
 import asyncio
 import json
@@ -22,7 +22,7 @@ def chiama(strumento: str, **argomenti):
 
     risultato = asyncio.run(run())
     contenuto = risultato.structured_content
-    if contenuto is None:  # plain dict results come back as JSON text only
+    if contenuto is None:  # i risultati che sono semplici dizionari tornano solo come testo JSON
         return json.loads(risultato.content[0].text)
     return contenuto["result"] if set(contenuto) == {"result"} else contenuto
 
