@@ -1,8 +1,8 @@
 """Impostazioni comuni a tutti i file delle lezioni.
 
-Per usare un modello online invece di quello sul tuo computer non serve toccare
-le lezioni: basta cambiare INDIRIZZO, CHIAVE e MODELLO qui sotto (o le variabili
-d'ambiente con lo stesso nome).
+Per usare un modello online invece di quello sul tuo computer basta cambiare INDIRIZZO,
+CHIAVE e MODELLO qui sotto (o le variabili d'ambiente con lo stesso nome). Vale per tutte
+le lezioni tranne lezione3/01_prima_chiamata.py, che scrive questi valori al suo interno.
 """
 
 import os

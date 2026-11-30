@@ -19,9 +19,13 @@ si collegano a strumenti e servizi esterni.
 Il modello di AI gira **sul tuo computer**, con Ollama: niente account, niente costi,
 nessun dato che esce dal tuo PC.
 
-> In diretta il docente potrebbe usare un modello online, più veloce, per non far aspettare
-> tutti. Il codice è lo stesso: cambiano solo l'indirizzo e il nome del modello. Cambia
-> invece quanto è "intelligente" il modello, e lo vedremo.
+In diretta usiamo lo **stesso modello** che hai tu, `qwen3:4b-instruct`: quello che vedi in
+live succede anche sul tuo PC. Cambiano solo i tempi, che dipendono dalla memoria del computer.
+È un modello piccolo, e a volte sbaglia: guardarlo sbagliare fa parte delle lezioni.
+
+> Vuoi provare un modello online? In `config.py` cambia l'indirizzo, la chiave e il nome del
+> modello: il resto del codice resta uguale. Fa eccezione il primo esercizio della lezione 3,
+> che ha questi valori scritti al suo interno.
 
 ## Prima della live
 
@@ -45,6 +49,20 @@ Hackersgen-Agent-AI/
 Ogni lezione ha la sua cartella con il punto di partenza: se ne hai persa una, riparti da
 lì. Le cartelle arrivano man mano che si fanno le lezioni.
 
+## Il playground: guardare dietro le quinte
+
+Ogni esercizio, dal secondo della lezione 3 in poi, si può aprire nel browser aggiungendo
+`--web` al comando:
+
+```bash
+uv run lezione3/02_chat.py --web
+```
+
+A sinistra la chat, a destra cosa succede davvero: i messaggi che arrivano al modello, i
+token in ingresso e in uscita, con quali probabilità il modello ha scelto ogni pezzo di
+risposta, e quali paragrafi dei documenti ha trovato la ricerca. Il playground gira solo sul
+tuo computer.
+
 ## Aggiornare il codice
 
 Prima di ogni lezione, dalla cartella del progetto:
@@ -53,6 +71,8 @@ Prima di ogni lezione, dalla cartella del progetto:
 git pull
 uv sync
 ```
+
+`uv sync` serve ogni volta: installa le librerie e i moduli nuovi arrivati con il codice.
 
 ## Come usare l'AI per farti aiutare
 

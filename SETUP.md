@@ -135,8 +135,9 @@ cd Hackersgen-Agent-AI
 uv sync
 ```
 
-`uv sync` scarica la versione giusta di Python e tutte le librerie del progetto. Va fatto
-**una volta adesso**, così in diretta non si scarica più niente.
+`uv sync` scarica la versione giusta di Python e tutte le librerie del progetto. Fallo
+**adesso**, così il grosso del download è già fatto. Prima di ogni lezione si rilancia dopo
+`git pull`: scarica solo quello che manca, di solito poco o niente.
 
 > **Windows su ARM (Snapdragon e simili).** Se `uv sync` si ferma su `cryptography` con un
 > errore tipo `link.exe not found`, il motivo è che quella libreria non ha una versione già
