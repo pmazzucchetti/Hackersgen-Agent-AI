@@ -33,9 +33,13 @@ Segui **[SETUP.md](SETUP.md)** e lancia la verifica: deve essere tutta verde.
 Hackersgen-Agent-AI/
 ├── SETUP.md        la guida per preparare l'ambiente
 ├── verifica.py     controlla che sia tutto pronto
-├── scuola/         il sistema simulato della scuola (server MCP)
-├── lezione3/       in arrivo il giorno della lezione 3
-└── lezione4/       in arrivo dopo la lezione 3
+├── config.py       le impostazioni: modello, nome dell'assistente, chi sei
+├── registro.py     il collegamento al registro della scuola
+├── scuola/         il sistema simulato della scuola (server MCP e documenti)
+├── lezione3/       la prima lezione di laboratorio
+├── lezione4/       in arrivo dopo la lezione 3
+├── playground/     la chat nel browser, con il dietro le quinte (--web)
+└── tests/          i test del codice
 ```
 
 Ogni lezione ha la sua cartella con il punto di partenza: se ne hai persa una, riparti da
