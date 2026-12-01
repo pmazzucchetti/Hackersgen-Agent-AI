@@ -41,7 +41,8 @@ Hackersgen-Agent-AI/
 ├── registro.py     il collegamento al registro della scuola
 ├── scuola/         il sistema simulato della scuola (server MCP e documenti)
 ├── lezione3/       la prima lezione di laboratorio
-├── lezione4/       in arrivo dopo la lezione 3
+├── lezione4/       la seconda lezione di laboratorio
+├── extra/          approfondimenti per chi è curioso
 ├── playground/     la chat nel browser, con il dietro le quinte (--web)
 ├── slide/          le slide delle lezioni, in PDF
 └── tests/          i test del codice
