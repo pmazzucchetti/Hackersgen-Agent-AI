@@ -63,6 +63,38 @@ def test_chiamata_mcp_mostra_la_richiesta_json_rpc():
     assert richiesta["method"] == "tools/call" and richiesta["params"]["name"] == "prenota_sportello"
 
 
+TOKEN = "Xk3vQ9-segreto-di-quarantatre-caratteri-ab"
+
+
+def _registro_con_login(monkeypatch, token=TOKEN):
+    server = NS(args=["/repo/scuola/server_login.py"], env={"PATH": "/usr/bin", "REGISTRO_TOKEN": token})
+    monkeypatch.setitem(sys.modules, "registro", NS(SERVER=server))
+
+
+def test_chiamata_mcp_con_login_mostra_il_token_accorciato(monkeypatch):
+    _registro_con_login(monkeypatch)
+    chiama = traccia._avvolgi_mcp(lambda nome, argomenti: "[]")
+    traccia.nuovo_turno("i miei voti?")
+    chiama("voti", {})
+    avvio = traccia.TURNO[-1]["dettaglio"]["avvio"]
+    assert avvio["server"] == "scuola/server_login.py"
+    assert avvio["REGISTRO_TOKEN"].startswith("Xk3vQ9")
+    assert TOKEN not in json.dumps(traccia.TURNO[-1])  # mai intero: la traccia è un log come gli altri
+
+
+def test_tools_list_con_login_mostra_il_token(monkeypatch):
+    _registro_con_login(monkeypatch)
+    traccia._avvolgi_elenco(lambda: [{"function": {"name": "voti"}}])()
+    assert traccia.AVVIO[-1]["dettaglio"]["avvio"]["server"] == "scuola/server_login.py"
+
+
+def test_server_aperto_niente_token_in_traccia(monkeypatch):
+    server = NS(args=["/repo/scuola/server.py"], env=None)
+    monkeypatch.setitem(sys.modules, "registro", NS(SERVER=server))
+    traccia._avvolgi_mcp(lambda nome, argomenti: "[]")("voti", {"utente": "luca"})
+    assert "avvio" not in traccia.AVVIO[-1]["dettaglio"]
+
+
 def test_i_risultati_dei_turni_prima_non_si_ripetono():
     risposte = iter([_risposta(chiamate=[_chiamata("c1", "voti", {})]), _risposta(contenuto="ok"),
                      _risposta(contenuto="ancora ok")])
@@ -252,7 +284,7 @@ def test_passati_solo_i_pezzi_della_domanda_in_corso():
 def test_passati_anche_dentro_un_risultato_json():
     classifica = _indicizza_e_cerca([0.0, 1.0, 0.0])
     crea = traccia._avvolgi_modello(lambda **_: _risposta(contenuto="ok"))
-    risultato = json.dumps([TESTI[1], TESTI[2]], ensure_ascii=False)  # come cerca_documenti in 06_assistente.py
+    risultato = json.dumps([TESTI[1], TESTI[2]], ensure_ascii=False)  # come cerca_documenti in 07_assistente.py
     crea(messages=[{"role": "user", "content": "ritardo?"},
                    {"role": "assistant", "content": None, "tool_calls": []},
                    {"role": "tool", "tool_call_id": "c1", "content": risultato}])

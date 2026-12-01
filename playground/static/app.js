@@ -6,6 +6,7 @@ const DATI = JSON.parse(document.getElementById("dati").textContent);  // nome, 
 const ORDINE = ["tu", "ada", "modello", "documenti", "scuola"];  // l'ordine delle corsie, da sinistra
 const SPIEGA_RUOLI = {system: "system", user: "user", assistant: "assistant", tool: "tool"};
 const ETICHETTE_DETTAGLIO = {
+  avvio: "Come parte il server: il token sta nel suo ambiente, non nella richiesta",
   richiesta: "Richiesta JSON-RPC al server", risposta: "Risposta del server", strumenti: "Strumenti dichiarati dal server",
   testi: "Testi trasformati in numeri", primi_numeri: "I primi numeri (sono centinaia)",
   argomenti: "Argomenti", risultato: "Risultato",

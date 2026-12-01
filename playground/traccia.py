@@ -20,6 +20,7 @@ import sys
 import threading
 import time
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import urlparse
 
 import openai
@@ -339,6 +340,22 @@ def _segna_pezzi_passati(messaggi):
 
 # --- il registro della scuola (MCP) -------------------------------------------------------
 
+def _avvio_server():
+    """Come parte il server del registro, se c'è un token: lo script e il token, accorciato.
+
+    Con il login il token non viaggia nella richiesta JSON-RPC: sta nell'ambiente del processo
+    del server (registro.accedi). Nella traccia si vede solo l'inizio: anche questo è un log,
+    e un token intero in un log è un token rubato.
+    """
+    server = getattr(sys.modules.get("registro"), "SERVER", None)
+    token = (getattr(server, "env", None) or {}).get("REGISTRO_TOKEN")
+    if not token:
+        return {}
+    script = Path(server.args[0])
+    return {"avvio": {"server": f"{script.parent.name}/{script.name}",
+                      "REGISTRO_TOKEN": f"{token[:6]}… ({len(token)} caratteri)"}}
+
+
 def _avvolgi_mcp(chiama):
     """Restituisce una versione di `registro.chiama` che registra la richiesta JSON-RPC e la risposta."""
 
@@ -348,7 +365,7 @@ def _avvolgi_mcp(chiama):
         richiesta = {"jsonrpc": "2.0", "id": _stato["id_mcp"], "method": "tools/call",
                      "params": {"name": nome, "arguments": argomenti}}
         with _in_corso("mcp", f"tools/call · {nome}", json.dumps(argomenti, ensure_ascii=False),
-                       {"richiesta": richiesta}) as span:
+                       {**_avvio_server(), "richiesta": richiesta}) as span:
             risultato = chiama(nome, argomenti)
             risposta = _json_o_testo(risultato)
             _aggiorna(span, errore=bool(_errore_di(risposta)), dettaglio={"risposta": risposta})
@@ -372,7 +389,7 @@ def _avvolgi_elenco(strumenti):
 
     def strumenti_tracciati():
         with _in_corso("mcp", "tools/list", "…",
-                       {"richiesta": {"jsonrpc": "2.0", "id": 0, "method": "tools/list"}}) as span:
+                       {**_avvio_server(), "richiesta": {"jsonrpc": "2.0", "id": 0, "method": "tools/list"}}) as span:
             elenco = strumenti()
             nomi = ", ".join(s["function"]["name"] for s in elenco)
             _aggiorna(span, sotto=f"{len(elenco)} strumenti: {nomi}", dettaglio={"strumenti": elenco})
