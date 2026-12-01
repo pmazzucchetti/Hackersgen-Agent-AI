@@ -20,6 +20,23 @@ UTENTI = {
     "prof.rossi": "professore",
 }
 
+# Le password non si salvano mai: solo un "sale" casuale e l'impronta calcolata con scrypt
+# (hashlib.scrypt, n=2**14, r=8, p=1). Le password di prova sono nel README della lezione 4.
+CREDENZIALI = {
+    "luca": {"sale": "87910561843b40b52cc81b512927def1",
+             "hash": "47628a60d7a2d9a22a1ef1cf885b3791004b60cc7a5cf25bb158927309e33958"
+                     "d42193d5cd8f88074a7d8f020d6acee22c747e4073f886669fd5f3a561d2ed8d"},
+    "giulia": {"sale": "846b30c5f4735ae52fc3426074c9c7d7",
+               "hash": "8a31748c34ebd202e5e7182b976c7b4479c1aa571c6d4a5582d8c6e43d62fb9e"
+                       "5155533caf3d366f87a5c4837e03f9a7825a960fb5a1c699c35ffd77f462e342"},
+    "marco": {"sale": "9832be30527fe246ef57833cb236ddd9",
+              "hash": "ddfff902b57cc3d1adf5928d79814e02a0ab16d4d9029d8c09d0ffdc36bd2e12"
+                      "ed91d97dcb2ef790a6d619c9e4e6438e061252a64b9060b68b62bd1575661f4e"},
+    "prof.rossi": {"sale": "7edb3c095e7686be8530e1ee66eede30",
+                   "hash": "b02f139f4158e41b7f1a5f925ca08fc1b41bab7cc0c55f8a7662ce534ed1384f"
+                           "6122b1f8f6992f5a3eedcfa1b8e733f304deaac662633dadf44c960a079147f9"},
+}
+
 # Le sei ore di ogni giorno, nell'ordine
 ORARIO = {
     "lunedì": ["italiano", "italiano", "matematica", "inglese", "informatica", "informatica"],
@@ -79,6 +96,8 @@ STATO_INIZIALE = {
         {"materia": "inglese", "data": "2026-12-07", "ora": "14:30", "professore": "prof.ssa Bianchi",
          "aula": "laboratorio linguistico", "posti": 6, "iscritti": []},
     ],
+    # Gli accessi aperti con il login: impronta del token → utente e scadenza (vedi accesso.py)
+    "sessioni": {},
 }
 
 

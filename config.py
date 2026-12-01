@@ -7,8 +7,13 @@ le lezioni tranne lezione3/01_prima_chiamata.py, che scrive questi valori al suo
 
 import os
 import sys
+from pathlib import Path
 
 from openai import APIConnectionError, OpenAI
+
+# La cartella della repo: i file della scuola e registro.log si trovano a partire da qui,
+# qualunque sia la cartella da cui si lancia una lezione
+RADICE = Path(__file__).resolve().parent
 
 # Dove sta il modello: Ollama sul tuo computer, oppure un servizio online
 INDIRIZZO = os.getenv("INDIRIZZO", "http://localhost:11434/v1")

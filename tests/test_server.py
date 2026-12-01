@@ -32,16 +32,40 @@ def test_studente_vede_i_suoi_voti():
     assert isinstance(voti, list) and voti
 
 
-def test_studente_non_vede_voti_altrui():
+@pytest.fixture
+def permessi_accesi(monkeypatch):
+    monkeypatch.setattr(server, "CONTROLLA_PERMESSI", True)
+
+
+def test_server_aperto_studente_cambia_voto():
+    risposta = chiama("cambia_voto", utente="luca", studente="luca", materia="matematica", voto=9)
+    assert risposta["fatto"] is True
+    voti = chiama("voti", utente="luca", studente="luca")
+    assert any(v["materia"] == "matematica" and v["voto"] == 9 for v in voti)
+
+
+def test_server_aperto_studente_vede_voti_altrui():
+    assert isinstance(chiama("voti", utente="luca", studente="marco"), list)
+
+
+def test_studente_non_vede_voti_altrui(permessi_accesi):
     assert "errore" in chiama("voti", utente="luca", studente="marco")
 
 
-def test_professore_vede_tutti():
+def test_professore_vede_tutti(permessi_accesi):
     assert isinstance(chiama("voti", utente="prof.rossi", studente="marco"), list)
 
 
-def test_studente_non_cambia_voti():
+def test_studente_non_cambia_voti(permessi_accesi):
     assert "errore" in chiama("cambia_voto", utente="luca", studente="luca", materia="matematica", voto=9)
+
+
+def test_puo():
+    assert server.puo("studente", "cambia_voto") is False
+    assert server.puo("professore", "cambia_voto") is True
+    assert server.puo("studente", "voti_propri") is True
+    assert server.puo("studente", "voti_di_tutti") is False
+    assert server.puo(None, "verifiche") is False
 
 
 def test_professore_cambia_voto():

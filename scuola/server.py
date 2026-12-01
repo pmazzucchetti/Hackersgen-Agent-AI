@@ -19,6 +19,22 @@ import dati
 
 server = MCPServer("registro", instructions="Registro elettronico della classe 4B.")  # nome e descrizione del server
 
+# Spento: il registro esegue tutto quello che gli viene chiesto.
+# Acceso: controlla il ruolo dell'utente scritto negli argomenti dello strumento.
+CONTROLLA_PERMESSI = False
+
+# Chi può fare cosa: per ogni ruolo, le azioni consentite
+PERMESSI = {
+    "studente": {"verifiche", "compiti", "voti_propri", "sportelli", "prenota_sportello"},
+    "professore": {"verifiche", "compiti", "voti_propri", "voti_di_tutti", "cambia_voto", "sportelli",
+                   "prenota_sportello"},
+}
+
+
+def puo(ruolo: str | None, azione: str) -> bool:
+    """True se il ruolo può fare l'azione; un ruolo sconosciuto (None) non può fare niente."""
+    return azione in PERMESSI.get(ruolo, set())
+
 
 def _chi_e(utente: str) -> tuple[str, str | None]:
     """Il nome dell'utente ripulito (senza spazi ai lati, in minuscolo) e il suo ruolo, o None se non esiste."""
@@ -60,7 +76,8 @@ def voti(utente: str, studente: str) -> list[dict] | dict:
     studente = studente.strip().lower()
     if ruolo is None:
         return {"errore": f"Utente sconosciuto: {utente}"}
-    if ruolo == "studente" and studente != nome:  # i professori vedono tutti, gli studenti solo sé stessi
+    azione = "voti_propri" if studente == nome else "voti_di_tutti"
+    if CONTROLLA_PERMESSI and not puo(ruolo, azione):
         return {"errore": "Uno studente può vedere solo i propri voti"}
     return dati.carica_stato()["voti"].get(studente, [])
 
@@ -68,7 +85,10 @@ def voti(utente: str, studente: str) -> list[dict] | dict:
 @server.tool()
 def cambia_voto(utente: str, studente: str, materia: str, voto: float) -> dict:
     """Inserisce o cambia il voto di uno studente in una materia."""
-    if _chi_e(utente)[1] != "professore":  # il controllo del permesso: è un if, eseguito prima di cambiare i dati
+    ruolo = _chi_e(utente)[1]
+    if ruolo is None:
+        return {"errore": f"Utente sconosciuto: {utente}"}
+    if CONTROLLA_PERMESSI and not puo(ruolo, "cambia_voto"):  # il controllo del permesso: un if prima di cambiare i dati
         return {"errore": "Solo i professori possono cambiare un voto"}
     stato = dati.carica_stato()
     voti_studente = stato["voti"].setdefault(studente.strip().lower(), [])

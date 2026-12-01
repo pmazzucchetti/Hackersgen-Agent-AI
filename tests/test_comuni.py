@@ -22,6 +22,30 @@ def test_chiama_restituisce_testo():
     assert isinstance(json.loads(risposta), list)
 
 
+@pytest.fixture
+def server_ripristinato(monkeypatch):
+    monkeypatch.setattr(registro, "SERVER", registro.SERVER)  # a fine test torna il server aperto
+
+
+def _proprieta(strumenti):
+    return {s["function"]["name"]: set(s["function"]["parameters"].get("properties", {})) for s in strumenti}
+
+
+def test_senza_accedi_server_aperto():
+    assert "utente" in _proprieta(registro.strumenti())["voti"]
+
+
+def test_accedi_usa_il_server_con_login(server_ripristinato):
+    registro.accedi("tok")
+    assert registro.SERVER.args[-1].endswith("server_login.py")
+    assert registro.SERVER.env["REGISTRO_TOKEN"] == "tok"
+
+
+def test_accedi_strumenti_senza_utente(server_ripristinato):
+    registro.accedi("tok")
+    assert all("utente" not in proprieta for proprieta in _proprieta(registro.strumenti()).values())
+
+
 def test_controlla_modello_ollama_spento(monkeypatch, capsys):
     monkeypatch.setattr(config, "INDIRIZZO", "http://localhost:11999/v1")
     with pytest.raises(SystemExit):

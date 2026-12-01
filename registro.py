@@ -6,6 +6,7 @@ normali, che si chiamano come qualunque altra funzione Python:
 
     strumenti()            -> gli strumenti del registro, pronti per il modello
     chiama(nome, argomenti) -> esegue uno strumento e restituisce il risultato come testo
+    accedi(token)          -> da qui in poi usa il registro con il login (scuola/server_login.py)
 
 Ogni chiamata avvia il server come processo separato, gli parla attraverso standard input
 e standard output (il trasporto "stdio" di MCP), fa la richiesta e lo chiude: è lento ma
@@ -14,6 +15,7 @@ semplice, e non lascia processi aperti.
 
 import asyncio
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -24,6 +26,20 @@ from mcp.client.stdio import StdioServerParameters
 SERVER = StdioServerParameters(
     command=sys.executable, args=[str(Path(__file__).parent / "scuola" / "server.py")]
 )
+
+
+def accedi(token: str) -> None:
+    """Da qui in poi usa il registro con il login, a cui si presenta con il token.
+
+    Il token viaggia nella variabile d'ambiente REGISTRO_TOKEN del processo del server,
+    non negli argomenti degli strumenti: il modello non lo vede e non lo può scrivere.
+    """
+    global SERVER
+    SERVER = StdioServerParameters(
+        command=sys.executable,
+        args=[str(Path(__file__).parent / "scuola" / "server_login.py")],
+        env={**os.environ, "REGISTRO_TOKEN": token},  # l'ambiente di adesso, più il token
+    )
 
 
 async def _strumenti():
