@@ -49,6 +49,31 @@ def test_turno_con_strumento_e_risposta():
     assert traccia.REGISTRO[0]["domanda"] == "i miei voti?"
 
 
+
+@pytest.mark.parametrize("negato", ["Permesso negato: l'utente non ha consentito cambia_voto",
+                                    "Permesso negato: cambia_voto è vietato in permessi.json"])
+def test_strumento_bloccato_dai_permessi(negato):
+    risposte = iter([_risposta(chiamate=[_chiamata("c1", "cambia_voto", {"studente": "marco", "voto": 9})]),
+                     _risposta(contenuto="Non posso")])
+    crea = traccia._avvolgi_modello(lambda **_: next(risposte))
+    traccia.nuovo_turno("metti 9 a marco")
+    crea(messages=[{"role": "user", "content": "metti 9 a marco"}], tools=[{"function": {"name": "cambia_voto"}}])
+    crea(messages=[{"role": "user", "content": "metti 9 a marco"},
+                   {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"errore": negato})}])
+    span = traccia.TURNO[1]
+    assert span["errore"] is True
+    assert span["dettaglio"]["negato"] == negato  # la pagina scrive "permesso negato", non "esegue"
+
+
+def test_errore_dello_strumento_non_e_un_permesso_negato():
+    risposte = iter([_risposta(chiamate=[_chiamata("c1", "leggi_pdf", {"nome": "x.pdf"})]), _risposta(contenuto="ok")])
+    crea = traccia._avvolgi_modello(lambda **_: next(risposte))
+    traccia.nuovo_turno("leggi x.pdf")
+    crea(messages=[{"role": "user", "content": "leggi x.pdf"}], tools=[{"function": {"name": "leggi_pdf"}}])
+    crea(messages=[{"role": "user", "content": "leggi x.pdf"},
+                   {"role": "tool", "tool_call_id": "c1", "content": '{"errore": "PDF non trovato: x.pdf"}'}])
+    assert "negato" not in traccia.TURNO[1]["dettaglio"]
+
 def test_passi_prima_della_prima_domanda_vanno_in_avvio():
     elenco = traccia._avvolgi_elenco(lambda: [{"function": {"name": "voti"}}])
     elenco()

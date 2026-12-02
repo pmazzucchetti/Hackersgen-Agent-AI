@@ -168,6 +168,9 @@ function frecceDeiDocumenti(s) {
 }
 
 function frecceDelCodice(s) {
+  const negato = s.dettaglio && s.dettaglio.negato;  // bloccato da permessi.json o da te: non è mai partito
+  if (negato) return [{da: "ada", a: "ada", span: s, errore: true, durata: s.durata, stimata: s.durata_stimata,
+                       icona: "errore", frase: `${s.nome} non eseguito: permesso negato`, tecnico: corto(negato, 60)}];
   const risultato = s.dettaglio && s.dettaglio.risultato;
   const quanti = Array.isArray(risultato) ? `: ${risultato.length} risultati` : "";
   return [{da: "ada", a: "ada", span: s, errore: s.errore, durata: s.durata, stimata: s.durata_stimata,
