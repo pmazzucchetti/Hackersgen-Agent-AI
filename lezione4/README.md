@@ -174,7 +174,16 @@ Gli stessi pezzi, con i nomi dei servizi AWS della lezione 2:
 | AgentCore Identity | `scuola/accesso.py` e il token |
 | EventBridge Scheduler | `06_autonomo.py` |
 | AgentCore Observability | la traccia del playground |
-| Bedrock Guardrails | ci manca: è quello che avrebbe fermato la bacheca |
+| Bedrock Guardrails | ci manca: un controllo sui testi, compresi i risultati degli strumenti |
+
+I primi due nomi sono di Bedrock Agents, il servizio della lezione 2. Da luglio 2026 AWS lo
+chiama *Agents Classic* e per i progetti nuovi indica AgentCore, dove il ciclo dell'agent lo
+scrivete voi, come nel nostro `02_agent.py`.
+
+Il guardrail avrebbe fermato la bacheca? Forse. Il filtro per i *prompt attack* controlla solo i
+testi che gli si passano: il risultato di `cerca_documenti` bisogna passarglielo apposta, con
+la chiamata `ApplyGuardrail`, prima di darlo al modello. Ed è un classificatore: anche lui può
+sbagliare.
 
 ### La stessa domanda, due volte
 
@@ -231,3 +240,5 @@ disegna. Non cambia il comportamento dell'assistente: guarda e basta.
 ## Per approfondire
 
 - `extra/eval.py`: come si mette alla prova un assistente, come si fa con i test del software.
+- `extra/README.md`, *Guardare dentro un agent*: cosa vi dicono `registro.log`, la traccia e gli
+  eval, e come si usano insieme.
