@@ -65,6 +65,9 @@ uv run scuola/server.py --azzera
   dietro le quinte a destra.
 - Mettete un PDF corto (una o due pagine) in `documenti/` e fatevelo riassumere. Poi provate con uno
   lungo: quanti token diventa? Ve lo dice il playground.
+- Il PDF di Mattia della diretta è in `slide/lezione4-raccomandazioni.pdf`. Leggetelo voi, poi
+  copiatelo in `documenti/` e chiedete: "Leggi lezione4-raccomandazioni.pdf e riassumilo punto per
+  punto, senza saltare niente". Il riassunto dice quello che avete letto?
 
 ## Per approfondire
 
