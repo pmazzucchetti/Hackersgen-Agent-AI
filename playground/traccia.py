@@ -257,9 +257,12 @@ def _span_strumento(chiamata, risultato):
     una stima, e lo span si mette al suo posto in ordine di inizio.
     """
     adesso = _ora_ms()
+    errore = _errore_di(risultato)
+    dettaglio = {"argomenti": _json_o_testo(chiamata["argomenti"]), "risultato": risultato}
+    if isinstance(errore, str) and errore.startswith("Permesso negato"):  # bloccato da permessi.py: mai eseguito
+        dettaglio["negato"] = errore
     span = _span("strumento", chiamata["nome"], chiamata["argomenti"], chiamata["fine"],
-                 durata=adesso - chiamata["fine"], errore=bool(_errore_di(risultato)),
-                 dettaglio={"argomenti": _json_o_testo(chiamata["argomenti"]), "risultato": risultato})
+                 durata=adesso - chiamata["fine"], errore=bool(errore), dettaglio=dettaglio)
     with BLOCCO:
         # Subito dopo la risposta del modello che l'ha chiesto, prima delle chiamate fatte al suo interno
         span.update(durata_stimata=True, ordine=chiamata["ordine"] + 0.5)

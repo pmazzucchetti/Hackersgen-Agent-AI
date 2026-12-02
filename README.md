@@ -39,6 +39,8 @@ Hackersgen-Agent-AI/
 ├── verifica.py     controlla che sia tutto pronto
 ├── config.py       le impostazioni: modello, nome dell'assistente, chi sei
 ├── registro.py     il collegamento al registro della scuola
+├── permessi.json   quali strumenti si eseguono, quali chiedono il permesso, quali mai
+├── permessi.py     il controllo dei permessi, prima di ogni strumento
 ├── scuola/         il sistema simulato della scuola (server MCP e documenti)
 ├── lezione3/       la prima lezione di laboratorio
 ├── lezione4/       la seconda lezione di laboratorio

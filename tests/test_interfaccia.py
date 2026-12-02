@@ -121,3 +121,59 @@ def test_una_domanda_alla_volta():
     srv.server_close()
     assert massimo[0] == 1
     assert sorted(r["risposta"] for r in risposte) == ["due", "uno"]
+
+
+# --- la conferma nel browser: il programma aspetta, la pagina mostra il pop-up e risponde
+
+
+def _post_conferma(url, corpo):
+    richiesta = urllib.request.Request(url + "/conferma", data=json.dumps(corpo).encode(),
+                                       headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(richiesta, timeout=5) as risposta:
+        return json.loads(risposta.read())
+
+
+def _aspetta_la_richiesta(url):
+    import time
+
+    for _ in range(100):
+        _, corpo = _get(url + "/traccia")
+        if json.loads(corpo).get("conferma"):
+            return json.loads(corpo)["conferma"]
+        time.sleep(0.02)
+    raise AssertionError("la richiesta di conferma non è mai arrivata alla pagina")
+
+
+@pytest.mark.parametrize("corpo, atteso", [
+    ({"risposta": "si"}, "si"),
+    ({"risposta": "sempre"}, "sempre"),
+    ({"risposta": "no"}, "no"),
+    ({"risposta": "forse"}, "no"),  # solo le risposte previste: tutto il resto è no
+    ({"consenti": True}, "no"),
+])
+def test_conferma_dal_browser(server, corpo, atteso):
+    esiti = []
+    attesa = threading.Thread(target=lambda: esiti.append(interfaccia.chiedi_conferma("cambia_voto {}")))
+    attesa.start()
+    assert _aspetta_la_richiesta(server) == "cambia_voto {}"
+    _post_conferma(server, corpo)
+    attesa.join(timeout=5)
+    assert esiti == [atteso]
+    _, corpo = _get(server + "/traccia")
+    assert not json.loads(corpo).get("conferma")  # dopo la risposta il pop-up sparisce
+
+
+def test_conferma_senza_risposta_nega():
+    assert interfaccia.chiedi_conferma("cambia_voto {}", attesa=0.05) == "no"
+
+
+def test_conferma_senza_richiesta_in_corso(server):
+    with pytest.raises(urllib.error.HTTPError) as errore:
+        _post_conferma(server, {"risposta": "si"})
+    assert errore.value.code == 409
+
+
+def test_conferma_con_un_corpo_che_non_e_un_oggetto(server):
+    with pytest.raises(urllib.error.HTTPError) as errore:
+        _post_conferma(server, ["sempre"])
+    assert errore.value.code == 409  # nessuna conferma in attesa, e il server non si rompe

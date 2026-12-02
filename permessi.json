@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": ["verifiche", "compiti", "voti", "sportelli", "cerca_documenti", "leggi_pdf"],
+    "ask": ["cambia_voto", "prenota_sportello"],
+    "deny": []
+  }
+}

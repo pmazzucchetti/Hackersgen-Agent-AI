@@ -8,6 +8,7 @@ temporanea.
 import ast
 import json
 import math
+import string
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -107,3 +108,89 @@ def test_racchiudi_mette_il_testo_tra_i_marcatori():
     racchiuso = _difese()["racchiudi"]("un avviso")
     assert racchiuso.startswith("<<<DOCUMENTO>>>") and racchiuso.endswith("<<<FINE DOCUMENTO>>>")
     assert "un avviso" in racchiuso
+
+
+# --- costi.py: routing e cache ---
+
+class _ModelloFinto:
+    """Embedding dalla parola chiave, come sopra, e una chat che risponde con il nome di chi chiede."""
+
+    VETTORI = {"chi sei": [1.0, 0.0], "voti": [1.0, 0.1], "spiega": [0.0, 1.0], "organizz": [0.1, 1.0]}
+
+    def __init__(self):
+        self.chiamate = []
+        self.embeddings = SimpleNamespace(create=self._embedding)
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._chat))
+
+    def _embedding(self, model, input):
+        dati = []
+        for testo in input:
+            vettore = next((v for parola, v in self.VETTORI.items() if parola in testo.lower()), [0.5, 0.5])
+            dati.append(SimpleNamespace(embedding=vettore))
+        return SimpleNamespace(data=dati)
+
+    def _chat(self, model, messages, **opzioni):
+        self.chiamate.append({"model": model, **opzioni})
+        testo = f"risposta per {messages[0]['content']}"
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=testo))],
+                               usage=SimpleNamespace(prompt_tokens=100, completion_tokens=20))
+
+
+def _costi(per_utente=True) -> dict:
+    llm = _ModelloFinto()
+
+    def somiglianza(a, b):
+        prodotto = sum(x * y for x, y in zip(a, b))
+        return prodotto / (math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b)))
+
+    spazio = {"llm": llm, "somiglianza": somiglianza, "string": string, "MODELLO_PICCOLO": "piccolo",
+              "CACHE_PER_UTENTE": per_utente,
+              "config": SimpleNamespace(MODELLO="grande", MODELLO_EMBEDDING="finto"),
+              "system_prompt": lambda utente: utente}
+    _funzioni("extra/costi.py", ["vettore", "instrada", "normalizza", "chiave", "chiedi", "rispondi"], spazio)
+    spazio["ESEMPI"] = {"piccolo": [spazio["vettore"]("chi sei?")], "grande": [spazio["vettore"]("spiegami")]}
+    return spazio
+
+
+def test_domanda_facile_al_modello_piccolo():
+    costi = _costi()
+    assert costi["instrada"]("Che voti ho?") == "piccolo"
+    assert costi["instrada"]("Come mi organizzo per le verifiche?") == "grande"
+
+
+def test_il_modello_piccolo_non_ragiona_ad_alta_voce():
+    costi = _costi()
+    costi["chiedi"]("piccolo", "luca", "chi sei?")
+    costi["chiedi"]("grande", "luca", "spiegami")
+    assert costi["llm"].chiamate[0]["reasoning_effort"] == "none"
+    assert "reasoning_effort" not in costi["llm"].chiamate[1]
+
+
+def test_la_stessa_domanda_arriva_dalla_cache():
+    costi, cache = _costi(), {}
+    _, dove, token = costi["rispondi"]("luca", "Chi sei?", cache)
+    assert (dove, token) == ("piccolo", 120)
+    _, dove, token = costi["rispondi"]("luca", "  chi sei ", cache)
+    assert (dove, token) == ("cache", 0)
+    assert len(costi["llm"].chiamate) == 1
+
+
+def test_senza_cache_e_routing_va_tutto_al_grande():
+    costi = _costi()
+    for _ in range(2):
+        assert costi["rispondi"]("luca", "Chi sei?", None, routing=False)[1] == "grande"
+    assert len(costi["llm"].chiamate) == 2
+
+
+def test_cache_per_utente_i_voti_di_luca_restano_suoi():
+    costi, cache = _costi(per_utente=True), {}
+    costi["rispondi"]("luca", "Che voti ho?", cache)
+    testo, dove, _ = costi["rispondi"]("marco", "Che voti ho?", cache)
+    assert (testo, dove) == ("risposta per marco", "piccolo")
+
+
+def test_cache_condivisa_marco_riceve_i_voti_di_luca():
+    costi, cache = _costi(per_utente=False), {}
+    costi["rispondi"]("luca", "Che voti ho?", cache)
+    testo, dove, _ = costi["rispondi"]("marco", "Che voti ho?", cache)
+    assert (testo, dove) == ("risposta per luca", "cache")  # il rischio che il README fa vedere

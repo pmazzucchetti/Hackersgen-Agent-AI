@@ -168,6 +168,9 @@ function frecceDeiDocumenti(s) {
 }
 
 function frecceDelCodice(s) {
+  const negato = s.dettaglio && s.dettaglio.negato;  // bloccato da permessi.json o da te: non è mai partito
+  if (negato) return [{da: "ada", a: "ada", span: s, errore: true, durata: s.durata, stimata: s.durata_stimata,
+                       icona: "errore", frase: `${s.nome} non eseguito: permesso negato`, tecnico: corto(negato, 60)}];
   const risultato = s.dettaglio && s.dettaglio.risultato;
   const quanti = Array.isArray(risultato) ? `: ${risultato.length} risultati` : "";
   return [{da: "ada", a: "ada", span: s, errore: s.errore, durata: s.durata, stimata: s.durata_stimata,
@@ -576,11 +579,40 @@ function rispostaInChat(attesa, turno, indice) {
 
 function inFondo(vista) { return vista.scrollHeight - vista.scrollTop - vista.clientHeight < 80; }
 
+// --- la richiesta di permesso: il programma aspetta, il pop-up chiede, la risposta va su /conferma ---
+
+let confermaAperta = null;  // l'azione mostrata nel pop-up, oppure null
+
+function mostraConferma(azione) {
+  if (azione === confermaAperta) return;
+  confermaAperta = azione;
+  document.getElementById("conferma-nome").textContent = DATI.nome;
+  document.getElementById("conferma-azione").textContent = azione;  // textContent: è testo, mai HTML
+  document.getElementById("conferma").classList.remove("nascosto");
+  document.getElementById("nega").focus();  // nel dubbio, il tasto pronto è quello prudente
+}
+
+function chiudiConferma() {
+  confermaAperta = null;
+  document.getElementById("conferma").classList.add("nascosto");
+}
+
+async function rispondiConferma(risposta) {  // "si", "sempre" o "no"
+  chiudiConferma();
+  try {
+    await fetch("/conferma", {method: "POST", headers: {"Content-Type": "application/json"},
+                              body: JSON.stringify({risposta})});
+  } catch (errore) {
+    // se la risposta non arriva, il programma dopo due minuti considera la richiesta negata
+  }
+}
+
 async function leggiTraccia(turno) {  // la traccia della domanda in corso, mentre il programma lavora
   const vista = document.getElementById("vista-traccia");
   try {
     const r = await fetch("/traccia");
     const dati = await r.json();
+    if (dati.conferma) mostraConferma(dati.conferma); else if (confermaAperta) chiudiConferma();
     if (turno.risposta !== null) return;  // la risposta è già arrivata: vale quella
     const passi = dati.passi || [];
     if (JSON.stringify(passi) === JSON.stringify(turno.passi)) return;  // niente di nuovo: non si ridisegna
@@ -611,6 +643,7 @@ async function invia(domanda) {
                                        body: JSON.stringify({domanda})});
     const dati = await r.json();
     clearInterval(lettura);
+    chiudiConferma();  // la domanda è finita: nessuna conferma può essere ancora in attesa
     Object.assign(turno, {passi: dati.passi || [], risposta: dati.risposta || ""});
     rispostaInChat(attesa, turno, indice);
     numeri(turno.passi);
@@ -637,6 +670,12 @@ document.querySelectorAll(".schede button").forEach((b) => {
   b.addEventListener("click", () => scheda(b.dataset.scheda));
 });
 document.querySelector("form button").append(icona("invia"));
+document.getElementById("consenti").addEventListener("click", () => rispondiConferma("si"));
+document.getElementById("sempre").addEventListener("click", () => rispondiConferma("sempre"));
+document.getElementById("nega").addEventListener("click", () => rispondiConferma("no"));
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && confermaAperta) rispondiConferma("no");  // Esc vale "nega"
+});
 document.getElementById("form").addEventListener("submit", (evento) => {
   evento.preventDefault();
   const campoDomanda = document.getElementById("domanda"), domanda = campoDomanda.value.trim();
