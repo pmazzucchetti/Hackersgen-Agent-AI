@@ -88,6 +88,8 @@ messaggi = [{"role": "system", "content": SYSTEM_PROMPT}]
 def rispondi(domanda):
     """Il ciclo dell'agent: chiama il modello, esegue gli strumenti che chiede, ricomincia."""
     messaggi.append({"role": "user", "content": domanda})
+    # Due uscite: il return qui sotto quando il modello non chiede strumenti (ha finito),
+    # oppure la fine del for dopo MAX_PASSI giri (il freno).
     for giro in range(MAX_PASSI):
         risposta = llm.chat.completions.create(model=config.MODELLO, messages=messaggi, tools=STRUMENTI)
         messaggio = risposta.choices[0].message
