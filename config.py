@@ -64,20 +64,24 @@ def controlla_modello(modello: str = MODELLO) -> None:
         sys.exit(1)
 
 
-def conferma(azione: str) -> bool:
-    """Chiede a chi usa l'assistente se consentire un'azione: s/N nel terminale, un pop-up con --web.
+def conferma(azione: str) -> str:
+    """Chiede a chi usa l'assistente se consentire un'azione: "si", "sempre" o "no".
 
-    Nel dubbio la risposta è no: invio a vuoto, una risposta strana, nessuno alla tastiera.
+    Nel terminale si scrive s, sempre o n; con --web compare un pop-up. Nel dubbio la risposta
+    è no: invio a vuoto, una risposta strana, nessuno alla tastiera.
     """
     if "--web" in sys.argv:
         from playground import interfaccia
 
         return interfaccia.chiedi_conferma(azione)
     try:
-        risposta = input(f"\n  {NOME_ASSISTENTE} vuole eseguire: {azione}\n  Consenti? [s/N] ")
+        risposta = input(f"\n  {NOME_ASSISTENTE} vuole eseguire: {azione}\n"
+                         "  Consenti? [s = sì, sempre = sì e non chiedere più, N = no] ").strip().lower()
     except EOFError:
-        return False
-    return risposta.strip().lower() in ("s", "si", "sì")
+        return "no"
+    if risposta == "sempre":
+        return "sempre"
+    return "si" if risposta in ("s", "si", "sì") else "no"
 
 
 def chat(rispondi, nome: str = "Assistente") -> None:

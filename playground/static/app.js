@@ -597,11 +597,11 @@ function chiudiConferma() {
   document.getElementById("conferma").classList.add("nascosto");
 }
 
-async function rispondiConferma(consenti) {
+async function rispondiConferma(risposta) {  // "si", "sempre" o "no"
   chiudiConferma();
   try {
     await fetch("/conferma", {method: "POST", headers: {"Content-Type": "application/json"},
-                              body: JSON.stringify({consenti})});
+                              body: JSON.stringify({risposta})});
   } catch (errore) {
     // se la risposta non arriva, il programma dopo due minuti considera la richiesta negata
   }
@@ -670,10 +670,11 @@ document.querySelectorAll(".schede button").forEach((b) => {
   b.addEventListener("click", () => scheda(b.dataset.scheda));
 });
 document.querySelector("form button").append(icona("invia"));
-document.getElementById("consenti").addEventListener("click", () => rispondiConferma(true));
-document.getElementById("nega").addEventListener("click", () => rispondiConferma(false));
+document.getElementById("consenti").addEventListener("click", () => rispondiConferma("si"));
+document.getElementById("sempre").addEventListener("click", () => rispondiConferma("sempre"));
+document.getElementById("nega").addEventListener("click", () => rispondiConferma("no"));
 document.addEventListener("keydown", (evento) => {
-  if (evento.key === "Escape" && confermaAperta) rispondiConferma(false);  // Esc vale "nega"
+  if (evento.key === "Escape" && confermaAperta) rispondiConferma("no");  // Esc vale "nega"
 });
 document.getElementById("form").addEventListener("submit", (evento) => {
   evento.preventDefault();

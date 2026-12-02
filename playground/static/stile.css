@@ -285,9 +285,9 @@ td.ora { font: 12px var(--mono); color: var(--tenue); white-space: nowrap; }
                    border-radius: 8px; font: 13px/1.6 var(--mono); color: var(--ada); white-space: pre-wrap; word-break: break-word; }
 .conferma .nota { margin: 12px 0 16px; color: var(--tenue); font-size: 12.5px; }
 .conferma .nota code { font: 12px var(--mono); }
-.conferma .scelte { display: flex; justify-content: flex-end; gap: 10px; }
+.conferma .scelte { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .conferma button { padding: 8px 16px; border-radius: 8px; font: 600 13px Inter, sans-serif; cursor: pointer;
                    border: 1px solid var(--bordo2); background: transparent; color: var(--testo); }
 .conferma button:hover { border-color: var(--tenue); }
 .conferma #consenti { background: var(--ada); border-color: var(--ada); color: #120a02; }
-.conferma #nega:focus-visible, .conferma #consenti:focus-visible { outline: 2px solid var(--testo); outline-offset: 2px; }
+.conferma button:focus-visible { outline: 2px solid var(--testo); outline-offset: 2px; }

@@ -10,6 +10,10 @@ nessun elenco, si chiede: nel dubbio, decide una persona.
 
 Il controllo lo fa il programma, prima di eseguire: il modello può chiedere quello che
 vuole, ma non può saltare la regola.
+
+Alla domanda "Consenti?" si risponde sì, no, oppure sempre: "sempre" sposta lo strumento da
+ask ad allow in permessi.json, e da lì in poi non si chiede più. Come il "non chiedermelo
+più" dei code assistant: comodo, e la regola resta cambiata anche al prossimo avvio.
 """
 
 import json
@@ -34,15 +38,29 @@ def regola(strumento: str, regole: dict) -> str:
     return "ask"
 
 
-def controlla(strumento: str, argomenti: dict, regole: dict | None = None, chiedi=None) -> str | None:
+def consenti_sempre(strumento: str, percorso=FILE) -> None:
+    """Sposta lo strumento da ask ad allow in permessi.json: da qui in poi si esegue senza chiedere."""
+    contenuto = json.loads(percorso.read_text(encoding="utf-8")) if percorso.exists() else {}
+    regole = contenuto.setdefault("permissions", {})
+    regole["ask"] = [nome for nome in regole.get("ask", []) if nome != strumento]
+    regole.setdefault("allow", [])
+    if strumento not in regole["allow"]:
+        regole["allow"].append(strumento)
+    percorso.write_text(json.dumps(contenuto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def controlla(strumento: str, argomenti: dict, regole: dict | None = None, chiedi=None, percorso=FILE) -> str | None:
     """None se lo strumento si può eseguire; altrimenti il motivo, da rimandare al modello come risultato."""
-    regole = carica() if regole is None else regole
+    regole = carica(percorso) if regole is None else regole
     decisione = regola(strumento, regole)
     if decisione == "allow":
         return None
     if decisione == "deny":
         return f"Permesso negato: {strumento} è vietato in permessi.json"
     chiedi = chiedi or config.conferma  # "ask": decide chi usa l'assistente
-    if chiedi(f"{strumento} {json.dumps(argomenti, ensure_ascii=False)}"):
+    risposta = chiedi(f"{strumento} {json.dumps(argomenti, ensure_ascii=False)}")
+    if risposta == "sempre":
+        consenti_sempre(strumento, percorso)
+    if risposta in ("si", "sempre"):  # tutto il resto è no
         return None
     return f"Permesso negato: l'utente non ha consentito {strumento}"

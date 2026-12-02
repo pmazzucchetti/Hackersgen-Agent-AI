@@ -89,9 +89,9 @@ cartella della repo:
 ```
 
 - **allow**: lo strumento si esegue e basta. Leggere i voti non cambia niente.
-- **ask**: prima si chiede a voi. Nel terminale compare `Consenti? [s/N]`, nel browser (con
-  `--web`) un pop-up con **Consenti** e **Nega**. Invio a vuoto, `Esc` o nessuna risposta per
-  due minuti valgono "no".
+- **ask**: prima si chiede a voi. Nel terminale compare `Consenti?`, e si risponde `s`, `sempre`
+  o `n`; nel browser (con `--web`) un pop-up con **Consenti**, **Consenti sempre** e **Nega**.
+  Invio a vuoto, `Esc`, una risposta strana o nessuna risposta per due minuti valgono "no".
 - **deny**: non si esegue mai, qualunque cosa chieda il modello.
 
 Se uno strumento sta in due elenchi vince il più prudente: deny, poi ask. Se non sta in nessun
@@ -102,11 +102,19 @@ capito questo file capisce anche quelli.
 Il punto importante è **dove** sta il controllo: in `permessi.py`, nel programma, prima di
 eseguire lo strumento. Il modello non vede le regole e non le può cambiare. Se una risposta è
 "no", gli arriva come risultato dello strumento ("Permesso negato…") e deve arrangiarsi. È lo
-stesso discorso del login: chi decide non può essere il modello.
+stesso discorso del login: chi decide non può essere il modello. Nella traccia del playground
+uno strumento bloccato compare come "non eseguito: permesso negato".
+
+**Consenti sempre.** È il "sì, e non chiedermelo più" dei code assistant. Il programma sposta lo
+strumento da `ask` ad `allow` e riscrive `permessi.json`: da lì in poi non vi chiede più niente,
+neanche al prossimo avvio. Comodo, ma un clic dato di fretta resta scritto nelle regole. Per
+tornare alle regole di partenza: `git checkout permessi.json`.
 
 **Provate:**
 - Entrate come `prof.rossi` e chiedete "metti 9 in matematica a marco". Negate, poi
   consentite. Nella scheda *Azioni eseguite* del playground ci sono tutte e due le chiamate.
+- Rifate la stessa richiesta e scegliete **Consenti sempre**. Aprite `permessi.json`: dove è
+  finito `cambia_voto`? Chiedete un altro cambio di voto: ve lo chiede ancora?
 - Spostate `cambia_voto` in `deny` e riprovate: nessuno vi chiede più niente.
 - Togliete `voti` da `allow`: cosa succede quando uno studente chiede i suoi voti?
 - Rifate il giallo della bacheca. Il cambio del voto adesso non passa più in silenzio: vi

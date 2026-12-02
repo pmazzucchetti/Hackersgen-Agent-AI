@@ -7,7 +7,8 @@ in più: è l'agent a decidere quando cercare. E un ultimo strumento, leggi_pdf,
 messi nella cartella documenti/. Non è più un chatbot: è un agent.
 
 Prima di ogni strumento il programma guarda permessi.json: allow si esegue, ask chiede a voi
-(nel terminale s/N, nel browser un pop-up), deny mai. Le regole le decidete voi, non il modello.
+(sì, no o sempre: nel terminale o in un pop-up nel browser), deny mai. Le regole le decidete
+voi, non il modello.
 
 Lancia: uv run lezione4/07_assistente.py   (all'inizio ti chiede utente e password)
 """
