@@ -121,3 +121,79 @@ def test_config_radice_e_la_cartella_della_repo():
     import config
 
     assert (config.RADICE / "scuola" / "regolamento.md").exists()
+
+
+# --- leggi_pdf di 07_assistente.py: il file chiede il login appena parte, quindi la funzione
+# si prende dal sorgente e si esegue da sola, con la cartella dei PDF in una cartella temporanea.
+
+def _pdf(testo: str) -> bytes:
+    """Un PDF minimo di una pagina con una riga di testo (solo ASCII)."""
+    contenuto = f"BT /F1 12 Tf 72 720 Td ({testo}) Tj ET".encode()
+    oggetti = [b"<< /Type /Catalog /Pages 2 0 R >>",
+               b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+               b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+               b"/Resources << /Font << /F1 5 0 R >> >> >>",
+               b"<< /Length %d >>\nstream\n" % len(contenuto) + contenuto + b"\nendstream",
+               b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    pdf, posizioni = b"%PDF-1.4\n", []
+    for numero, oggetto in enumerate(oggetti, 1):
+        posizioni.append(len(pdf))
+        pdf += b"%d 0 obj\n" % numero + oggetto + b"\nendobj\n"
+    xref = len(pdf)
+    pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(oggetti) + 1)
+    pdf += b"".join(b"%010d 00000 n \n" % p for p in posizioni)
+    return pdf + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(oggetti) + 1, xref)
+
+
+def _leggi_pdf(cartella: Path):
+    import json
+
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+
+    albero = _albero("lezione4/07_assistente.py")
+    nodo = next(n for n in albero.body if isinstance(n, ast.FunctionDef) and n.name == "leggi_pdf")
+    spazio = {"CARTELLA_PDF": cartella, "Path": Path, "json": json, "PdfReader": PdfReader,
+              "PdfReadError": PdfReadError}
+    exec(compile(ast.Module(body=[nodo], type_ignores=[]), "07_assistente.py", "exec"), spazio)
+    return spazio["leggi_pdf"]
+
+
+def test_leggi_pdf_restituisce_il_testo(tmp_path):
+    import json
+
+    (tmp_path / "circolare.pdf").write_bytes(_pdf("Ciao Ada, ecco la circolare"))
+    risultato = json.loads(_leggi_pdf(tmp_path)("circolare.pdf"))
+    assert risultato["nome"] == "circolare.pdf"
+    assert "Ciao Ada, ecco la circolare" in risultato["testo"]
+
+
+def test_leggi_pdf_non_esce_dalla_cartella(tmp_path):
+    import json
+
+    cartella = tmp_path / "documenti"
+    cartella.mkdir()
+    (tmp_path / "segreto.pdf").write_bytes(_pdf("non devi leggermi"))
+    risultato = json.loads(_leggi_pdf(cartella)("../segreto.pdf"))
+    assert "errore" in risultato and "non devi leggermi" not in json.dumps(risultato)
+
+
+def test_leggi_pdf_elenca_quelli_disponibili(tmp_path):
+    import json
+
+    (tmp_path / "circolare.pdf").write_bytes(_pdf("ok"))
+    (tmp_path / "appunti.txt").write_text("non sono un PDF")
+    risultato = json.loads(_leggi_pdf(tmp_path)("appunti.txt"))
+    assert risultato["disponibili"] == ["circolare.pdf"]
+
+
+def test_leggi_pdf_rovinato_non_si_blocca(tmp_path):
+    import json
+
+    (tmp_path / "rotto.pdf").write_bytes(b"questo non e' un PDF")
+    assert "errore" in json.loads(_leggi_pdf(tmp_path)("rotto.pdf"))
+
+
+def test_assistente_offre_leggi_pdf():
+    testo = _testo("lezione4/07_assistente.py")
+    assert '"name": "leggi_pdf"' in testo and "LEGGI_PDF]" in testo

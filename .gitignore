@@ -5,3 +5,4 @@ __pycache__/
 scuola/stato.json
 registro.log
 *.egg-info/
+documenti/*.pdf

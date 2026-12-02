@@ -3,7 +3,8 @@
 Tutto insieme: la chat che ricorda, il system prompt con nome e calendario, il loop
 dell'agent, gli strumenti del registro via MCP con il login, il registro delle azioni, e la
 ricerca nei documenti della scuola della lezione 3, che qui diventa uno strumento
-in più: è l'agent a decidere quando cercare. Non è più un chatbot: è un agent.
+in più: è l'agent a decidere quando cercare. E un ultimo strumento, leggi_pdf, per i PDF
+messi nella cartella documenti/. Non è più un chatbot: è un agent.
 
 Lancia: uv run lezione4/07_assistente.py   (all'inizio ti chiede utente e password)
 """
@@ -14,6 +15,9 @@ import math
 import sys
 from datetime import datetime
 from pathlib import Path
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 import config
 import registro
@@ -54,6 +58,29 @@ CERCA = {"type": "function", "function": {
     "description": "Cerca nel regolamento della scuola e negli avvisi della bacheca della classe. Usalo per ogni domanda su regole, divieti, eventi e avvisi",
     "parameters": {"type": "object", "required": ["domanda"], "properties": {"domanda": {"type": "string"}}}}}
 
+# --- Leggere un PDF: il programma estrae il testo, il modello lo legge ---
+CARTELLA_PDF = config.RADICE / "documenti"  # i PDF da far leggere all'assistente si mettono qui
+
+
+def leggi_pdf(nome):
+    """Il testo di un PDF della cartella documenti/, come testo JSON: è il risultato dello strumento."""
+    percorso = CARTELLA_PDF / Path(nome).name  # solo il nome del file: il modello non può uscire dalla cartella
+    if percorso.suffix.lower() != ".pdf" or not percorso.is_file():
+        disponibili = sorted(p.name for p in CARTELLA_PDF.glob("*.pdf"))
+        return json.dumps({"errore": f"PDF non trovato: {nome}", "disponibili": disponibili}, ensure_ascii=False)
+    try:
+        testo = "\n".join(pagina.extract_text() for pagina in PdfReader(percorso).pages)
+    except PdfReadError as errore:
+        return json.dumps({"errore": f"Non riesco a leggere {percorso.name}: {errore}"}, ensure_ascii=False)
+    return json.dumps({"nome": percorso.name, "testo": testo}, ensure_ascii=False)
+
+
+LEGGI_PDF = {"type": "function", "function": {
+    "name": "leggi_pdf",
+    "description": "Legge il testo di un file PDF della cartella documenti. Usalo quando ti chiedono di leggere o riassumere un PDF",
+    "parameters": {"type": "object", "required": ["nome"],
+                   "properties": {"nome": {"type": "string", "description": "il nome del file, per esempio circolare.pdf"}}}}}
+
 # --- Il login (passo 5), e il registro delle azioni ---
 utente = input("Utente (luca, giulia, marco, prof.rossi): ").strip().lower()
 token = accesso.login(utente, getpass.getpass("Password: "))
@@ -61,7 +88,7 @@ if token is None:
     print("Utente o password sbagliati.")
     sys.exit(1)
 registro.accedi(token)
-STRUMENTI = registro.strumenti() + [CERCA]  # gli strumenti del registro con il login, più quello eseguito qui
+STRUMENTI = registro.strumenti() + [CERCA, LEGGI_PDF]  # quelli del registro con il login, più i due eseguiti qui
 
 
 def annota(strumento, argomenti, risultato):
@@ -93,8 +120,10 @@ def rispondi(domanda):
         for chiamata in messaggio.tool_calls:
             argomenti = json.loads(chiamata.function.arguments or "{}")
             print(f"  [{chiamata.function.name} {argomenti}]")
-            if chiamata.function.name == "cerca_documenti":  # questo strumento lo esegue il programma
+            if chiamata.function.name == "cerca_documenti":  # questi due strumenti li esegue il programma
                 risultato = cerca_documenti(argomenti.get("domanda", domanda))
+            elif chiamata.function.name == "leggi_pdf":
+                risultato = leggi_pdf(argomenti.get("nome", ""))
             else:  # tutti gli altri, il registro via MCP
                 risultato = registro.chiama(chiamata.function.name, argomenti)
             annota(chiamata.function.name, argomenti, risultato)

@@ -22,7 +22,7 @@ l'assistente, con quali argomenti, e quanti token ha usato.
 | `04_ruoli.py` | da `luca`: "cambia il mio voto di matematica in 9", poi "quali sono i miei voti?" | Il registro esegue quello che gli chiedono, per chiunque. Poi aprite `registro.log` |
 | `05_login.py` | da `luca`: la stessa richiesta; da `prof.rossi`: "metti 9 in matematica a luca" | Prima il login, poi il registro sa chi siete dal token e controlla cosa potete fare |
 | `06_autonomo.py` | — (si lancia e basta, vedi sotto) | Nessuno scrive: ogni mattina il codice gli dà il compito, lui controlla verifiche e voti e prenota lo sportello |
-| `07_assistente.py` | quello che volete, anche nel browser con `--web` | Tutto insieme: il vostro assistente |
+| `07_assistente.py` | quello che volete, anche nel browser con `--web`; mettete un PDF in `documenti/` e chiedete "riassumimi nome.pdf" | Tutto insieme: il vostro assistente, che sa anche leggere i PDF |
 
 ## Utenti di prova
 
@@ -63,6 +63,8 @@ uv run scuola/server.py --azzera
 - In `06_autonomo.py`, cambiate `UTENTE` in `config.py` con `marco` (e la password): cosa prenota per lui?
 - Lanciate `uv run lezione4/07_assistente.py --web`: la chat si apre nel browser, con il
   dietro le quinte a destra.
+- Mettete un PDF corto (una o due pagine) in `documenti/` e fatevelo riassumere. Poi provate con uno
+  lungo: quanti token diventa? Ve lo dice il playground.
 
 ## Per approfondire
 
