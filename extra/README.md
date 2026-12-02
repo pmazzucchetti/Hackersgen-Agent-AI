@@ -11,6 +11,7 @@ modello in locale.
 | `spotlighting.py` | Il giallo della bacheca, rifatto con e senza difese: quante volte passa? |
 | `eval.py` | Come si mette alla prova un assistente, come i test del software |
 | `costi.py` | Spendere meno: un modello piccolo per le domande facili, e una cache |
+| `dati_personali.py` | Email e telefoni tolti prima che il testo arrivi al modello |
 
 In fondo, *Guardare dentro un agent* mette insieme tre cose che avete già: `registro.log`, la
 traccia del playground e `eval.py`.
@@ -215,6 +216,52 @@ hanno una scadenza, e si svuotano quando i dati cambiano.
   "quando ho la verifica di matematica?", ma anche "quando è la verifica di storia?" rischia di
   diventarlo.
 - Togliete `reasoning_effort` e guardate i token del modello piccolo.
+
+## I dati personali · `dati_personali.py`
+
+```bash
+uv run extra/dati_personali.py
+```
+
+**Il problema.** Quello che mandate a un modello online esce dal vostro computer. Può restare
+nei log del servizio, e con alcuni contratti può servire ad addestrare il modello. Se un
+genitore scrive all'assistente della scuola "chiamate il 347…", quel numero al modello non
+serve: serve solo a chi deve richiamare.
+
+**La soluzione.** Prima di mandare il testo, il programma cerca email e numeri di telefono e li
+sostituisce con `[email]` e `[telefono]`. Per cercarli usa due **espressioni regolari**: schemi
+che descrivono un pezzo di testo, come "qualcosa, una chiocciola, un dominio con un punto".
+Sono due righe in cima al file, `EMAIL` e `TELEFONO`, e la funzione `nascondi()` è lunga tre.
+
+Lo script pulisce quattro messaggi e chiede al modello di riassumerli. Nelle nostre prove il
+modello ha capito tutto lo stesso: la mamma di Luca avvisa che domani Luca è a casa con la
+febbre, e lascia un contatto, cioè `[email]` e `[telefono]`.
+
+**Quello che si nota.**
+- **Il modello lavora anche con i segnaposto.** Marco chiede di scrivere una mail al
+  professore: il modello la scrive, con `[email]` e `[telefono]` al posto giusto. Il programma
+  potrebbe rimetterci i dati veri **dopo** la risposta, senza che il modello li abbia mai visti.
+- **Le regole trovano solo quello che hanno previsto.** "giulia punto neri chiocciola gmail
+  punto com" passa, e il modello la ricostruisce (pure sbagliata). Chi vuole nascondere un dato
+  trova sempre un modo di scriverlo che la regola non conosce.
+- **I nomi restano.** "Luca", "la mamma di Luca", "il prof. Verdi": sono dati personali anche
+  loro, e un'espressione regolare non li riconosce, perché un nome non ha uno schema. Per i
+  nomi si usano modelli fatti apposta, e anche quelli sbagliano.
+- **Il terzo messaggio non viene riassunto.** Il modello doveva riassumerlo, e invece scrive la
+  mail che il messaggio chiede: ha preso il testo per un ordine. È lo stesso meccanismo del
+  giallo della bacheca, in piccolo.
+
+**Dove va messa la pulizia in un agent.** Non solo sulla domanda: anche sui risultati degli
+strumenti (un documento, un PDF, una pagina web possono contenere contatti) e su quello che
+finisce in `registro.log`. Il servizio di AWS che fa questo lavoro è il filtro per i dati
+sensibili di Bedrock Guardrails, lo stesso guardrail del cofano aperto della lezione 4.
+
+**Provate a cambiare:**
+- Aggiungete una regola per il codice fiscale: 16 caratteri, lettere e numeri in un ordine
+  preciso.
+- Scrivete `rimetti()`: invece di `[email]` usate `[email_1]`, `[email_2]`, ricordatevi a
+  quale indirizzo corrisponde ciascuno, e dopo la risposta rimettete quelli veri.
+- Fate passare da `nascondi()` i risultati degli strumenti del `07`, prima di darli al modello.
 
 ## Guardare dentro un agent: log, traccia, eval
 

@@ -12,6 +12,8 @@ import string
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 RADICE = Path(__file__).resolve().parent.parent
 
 
@@ -194,3 +196,34 @@ def test_cache_condivisa_marco_riceve_i_voti_di_luca():
     costi["rispondi"]("luca", "Che voti ho?", cache)
     testo, dove, _ = costi["rispondi"]("marco", "Che voti ho?", cache)
     assert (testo, dove) == ("risposta per luca", "cache")  # il rischio che il README fa vedere
+
+
+# --- dati_personali.py: la pulizia è una funzione pura, si prova senza modello
+
+def _nascondi():
+    albero = ast.parse((RADICE / "extra/dati_personali.py").read_text(encoding="utf-8"))
+    costanti = {n.targets[0].id: ast.literal_eval(n.value) for n in albero.body
+                if isinstance(n, ast.Assign) and n.targets[0].id in ("EMAIL", "TELEFONO")}
+    import re
+    return _funzioni("extra/dati_personali.py", ["nascondi"], {"re": re, **costanti})["nascondi"]
+
+
+@pytest.mark.parametrize("testo, atteso", [
+    ("scrivete a mario.rossi@gmail.com entro venerdì", "scrivete a [email] entro venerdì"),
+    ("chiamatemi al 347 123 4567", "chiamatemi al [telefono]"),
+    ("cell. +39 347-1234567, grazie", "cell. [telefono], grazie"),
+    ("segreteria 02 1234 5678", "segreteria [telefono]"),
+])
+def test_nascondi_email_e_telefoni(testo, atteso):
+    assert _nascondi()(testo) == atteso
+
+
+@pytest.mark.parametrize("testo", ["verifica il 2026-12-03 alle 14:30", "voto 9 in matematica", "classe 4B, aula 12",
+                                   "dal 1789 al 1794"])
+def test_nascondi_lascia_stare_date_e_numeri(testo):
+    assert _nascondi()(testo) == testo
+
+
+def test_nascondi_non_vede_le_email_scritte_a_parole():
+    testo = "mario punto rossi chiocciola gmail punto com"
+    assert _nascondi()(testo) == testo  # il limite che il README racconta
