@@ -32,6 +32,33 @@ STATICI = {
 # Una domanda alla volta: la conversazione è una sola, e due risposte insieme la mescolerebbero
 _UNA_DOMANDA = threading.Lock()
 
+# La conferma in corso (vedi chiedi_conferma): l'azione da mostrare nel pop-up e la risposta
+_CONFERMA = {"azione": None, "consenti": False}
+_CONFERMA_LOCK = threading.Lock()
+_RISPOSTA_ARRIVATA = threading.Event()
+
+
+def chiedi_conferma(azione: str, attesa: float = 120.0) -> bool:
+    """Mette in attesa il programma finché la pagina non risponde al pop-up. Senza risposta: no."""
+    with _CONFERMA_LOCK:
+        _CONFERMA.update(azione=azione, consenti=False)
+        _RISPOSTA_ARRIVATA.clear()
+    arrivata = _RISPOSTA_ARRIVATA.wait(attesa)  # la pagina la vede leggendo /traccia, e risponde su /conferma
+    with _CONFERMA_LOCK:
+        consentita = arrivata and _CONFERMA["consenti"]
+        _CONFERMA["azione"] = None
+    return consentita
+
+
+def _rispondi_conferma(consenti: bool) -> bool:
+    """La risposta della pagina. False se non c'era nessuna conferma in attesa."""
+    with _CONFERMA_LOCK:
+        if _CONFERMA["azione"] is None:
+            return False
+        _CONFERMA.update(azione=None, consenti=consenti)
+        _RISPOSTA_ARRIVATA.set()
+    return True
+
 
 def avvia(rispondi, nome: str) -> None:
     """Serve la pagina e passa ogni domanda a `rispondi`, come la chat nel terminale."""
@@ -110,7 +137,7 @@ def _gestore(rispondi, nome: str):
                     return self._invia(403, b'{"errore": "richiesta non ammessa"}', "application/json")
                 traccia = _traccia()
                 passi = traccia.istantanea() if traccia else []
-                corpo = json.dumps({"passi": passi}, ensure_ascii=False).encode("utf-8")
+                corpo = json.dumps({"passi": passi, "conferma": _CONFERMA["azione"]}, ensure_ascii=False).encode("utf-8")
                 return self._invia(200, corpo, "application/json")
             if self.path in STATICI:  # solo i file di questo elenco: niente percorsi costruiti dall'URL
                 file, tipo = STATICI[self.path]
@@ -118,18 +145,27 @@ def _gestore(rispondi, nome: str):
             self._invia(404, b"Non trovato", "text/plain; charset=utf-8")
 
         def do_POST(self):  # noqa: N802 - nome imposto da http.server
-            """Richieste POST a /domanda: la domanda arriva come JSON, la risposta torna come JSON."""
-            if self.path != "/domanda":
+            """Richieste POST: a /domanda la domanda (risponde con la risposta), a /conferma il sì o no del pop-up."""
+            if self.path not in ("/domanda", "/conferma"):
                 return self._invia(404, b"Non trovato", "text/plain; charset=utf-8")
             if not self._dalla_nostra_pagina():
                 return self._invia(403, b'{"errore": "richiesta non ammessa"}', "application/json")
             lunghezza = min(int(self.headers.get("Content-Length", 0)), 20_000)  # mai più di 20.000 byte
             try:
-                domanda = str(json.loads(self.rfile.read(lunghezza))["domanda"]).strip()
+                dati = json.loads(self.rfile.read(lunghezza))
+                if self.path == "/conferma":
+                    return self._conferma(dati["consenti"] is True)  # solo true vale sì: tutto il resto è no
+                domanda = str(dati["domanda"]).strip()
             except (ValueError, KeyError, TypeError):
                 return self._invia(400, b'{"errore": "richiesta non valida"}', "application/json")
             corpo = _rispondi_catturando(rispondi, domanda)  # la risposta, l'output stampato e i passi della traccia
             self._invia(200, json.dumps(corpo, ensure_ascii=False).encode("utf-8"), "application/json")
+
+        def _conferma(self, consenti: bool):
+            """La risposta al pop-up: 409 se nessuno stava aspettando una conferma."""
+            if not _rispondi_conferma(consenti):
+                return self._invia(409, b'{"errore": "nessuna conferma in attesa"}', "application/json")
+            self._invia(200, b'{"ok": true}', "application/json")
 
         def _host_nostro(self) -> bool:
             """La richiesta è indirizzata a questo server per nome e porta, non a un altro sito."""

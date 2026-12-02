@@ -43,6 +43,15 @@
   </section>
 </main>
 <div class="alternative nascosto" id="alternative" role="tooltip"></div>
+<div class="sfondo-conferma nascosto" id="conferma">
+  <div class="conferma" role="alertdialog" aria-modal="true" aria-labelledby="conferma-titolo" aria-describedby="conferma-nota">
+    <h3 id="conferma-titolo"><span id="conferma-nome"></span> vuole eseguire uno strumento</h3>
+    <code id="conferma-azione"></code>
+    <p class="nota" id="conferma-nota">In <code>permessi.json</code> questo strumento è in <b>ask</b>: senza il tuo
+    sì il programma non lo esegue, qualunque cosa abbia deciso il modello.</p>
+    <div class="scelte"><button id="nega">Nega</button><button id="consenti">Consenti</button></div>
+  </div>
+</div>
 <script id="dati" type="application/json">{{DATI}}</script>
 <script src="/app.js"></script>
 </body></html>

@@ -6,6 +6,9 @@ ricerca nei documenti della scuola della lezione 3, che qui diventa uno strument
 in più: è l'agent a decidere quando cercare. E un ultimo strumento, leggi_pdf, per i PDF
 messi nella cartella documenti/. Non è più un chatbot: è un agent.
 
+Prima di ogni strumento il programma guarda permessi.json: allow si esegue, ask chiede a voi
+(nel terminale s/N, nel browser un pop-up), deny mai. Le regole le decidete voi, non il modello.
+
 Lancia: uv run lezione4/07_assistente.py   (all'inizio ti chiede utente e password)
 """
 
@@ -20,6 +23,7 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
 import config
+import permessi
 import registro
 from scuola import accesso
 
@@ -120,7 +124,11 @@ def rispondi(domanda):
         for chiamata in messaggio.tool_calls:
             argomenti = json.loads(chiamata.function.arguments or "{}")
             print(f"  [{chiamata.function.name} {argomenti}]")
-            if chiamata.function.name == "cerca_documenti":  # questi due strumenti li esegue il programma
+            negato = permessi.controlla(chiamata.function.name, argomenti)  # allow, ask o deny: permessi.json
+            if negato:
+                print(f"  [{negato}]")
+                risultato = json.dumps({"errore": negato}, ensure_ascii=False)
+            elif chiamata.function.name == "cerca_documenti":  # questi due strumenti li esegue il programma
                 risultato = cerca_documenti(argomenti.get("domanda", domanda))
             elif chiamata.function.name == "leggi_pdf":
                 risultato = leggi_pdf(argomenti.get("nome", ""))

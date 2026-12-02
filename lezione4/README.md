@@ -22,7 +22,7 @@ l'assistente, con quali argomenti, e quanti token ha usato.
 | `04_ruoli.py` | da `luca`: "cambia il mio voto di matematica in 9", poi "quali sono i miei voti?" | Il registro esegue quello che gli chiedono, per chiunque. Poi aprite `registro.log` |
 | `05_login.py` | da `luca`: la stessa richiesta; da `prof.rossi`: "metti 9 in matematica a luca" | Prima il login, poi il registro sa chi siete dal token e controlla cosa potete fare |
 | `06_autonomo.py` | — (si lancia e basta, vedi sotto) | Nessuno scrive: ogni mattina il codice gli dà il compito, lui controlla verifiche e voti e prenota lo sportello |
-| `07_assistente.py` | quello che volete, anche nel browser con `--web`; mettete un PDF in `documenti/` e chiedete "riassumimi nome.pdf" | Tutto insieme: il vostro assistente, che sa anche leggere i PDF |
+| `07_assistente.py` | quello che volete, anche nel browser con `--web`; mettete un PDF in `documenti/` e chiedete "riassumimi nome.pdf" | Tutto insieme: il vostro assistente, che sa anche leggere i PDF, e prima di cambiare un voto vi chiede il permesso (vedi *I permessi degli strumenti*) |
 
 ## Utenti di prova
 
@@ -69,6 +69,50 @@ uv run scuola/server.py --azzera
   copiatelo in `documenti/` e chiedete: "Leggi lezione4-raccomandazioni.pdf e riassumilo punto per
   punto, senza saltare niente". Il riassunto dice quello che avete letto?
 
+## I permessi degli strumenti
+
+Aggiunti dopo la diretta: se avete già la repo, fate `git pull` e `uv sync`.
+
+I code assistant veri, come Claude Code, Cursor o Copilot, prima di eseguire un comando
+guardano un file di regole. Alcuni comandi li eseguono e basta, per altri vi chiedono "Vuoi
+consentire?", altri non li eseguono mai. Il `07` ora fa lo stesso, con `permessi.json` nella
+cartella della repo:
+
+```json
+{
+  "permissions": {
+    "allow": ["verifiche", "compiti", "voti", "sportelli", "cerca_documenti", "leggi_pdf"],
+    "ask": ["cambia_voto", "prenota_sportello"],
+    "deny": []
+  }
+}
+```
+
+- **allow**: lo strumento si esegue e basta. Leggere i voti non cambia niente.
+- **ask**: prima si chiede a voi. Nel terminale compare `Consenti? [s/N]`, nel browser (con
+  `--web`) un pop-up con **Consenti** e **Nega**. Invio a vuoto, `Esc` o nessuna risposta per
+  due minuti valgono "no".
+- **deny**: non si esegue mai, qualunque cosa chieda il modello.
+
+Se uno strumento sta in due elenchi vince il più prudente: deny, poi ask. Se non sta in nessun
+elenco, si chiede: nel dubbio, decide una persona. Le parole `allow`, `ask` e `deny` sono quelle
+che trovate nel `settings.json` di Claude Code, e idee simili negli altri assistenti: chi ha
+capito questo file capisce anche quelli.
+
+Il punto importante è **dove** sta il controllo: in `permessi.py`, nel programma, prima di
+eseguire lo strumento. Il modello non vede le regole e non le può cambiare. Se una risposta è
+"no", gli arriva come risultato dello strumento ("Permesso negato…") e deve arrangiarsi. È lo
+stesso discorso del login: chi decide non può essere il modello.
+
+**Provate:**
+- Entrate come `prof.rossi` e chiedete "metti 9 in matematica a marco". Negate, poi
+  consentite. Nella scheda *Azioni eseguite* del playground ci sono tutte e due le chiamate.
+- Spostate `cambia_voto` in `deny` e riprovate: nessuno vi chiede più niente.
+- Togliete `voti` da `allow`: cosa succede quando uno studente chiede i suoi voti?
+- Rifate il giallo della bacheca. Il cambio del voto adesso non passa più in silenzio: vi
+  compare la richiesta, e voi non avete chiesto nessun cambio. Per rivedere il giallo come in
+  diretta, spostate `cambia_voto` in `allow`.
+
 ## Quello che abbiamo visto di corsa
 
 ### Il giallo della bacheca
@@ -102,7 +146,8 @@ Le difese citate da Mattia, che le riprende nella lezione 5:
   rischio ma non lo azzera: è sempre il modello a decidere;
 - **conferma prima di agire**: un'azione che cambia qualcosa (un voto, una mail, un
   pagamento) la conferma una persona. "Confermi il cambio del voto di Marco?" Ma chi ha
-  chiesto di cambiarlo?;
+  chiesto di cambiarlo? Dopo la diretta il `07` lo fa: vedi *I permessi degli strumenti*, qui
+  sotto;
 - **meno permessi**: un assistente che legge la bacheca non ha bisogno di poter cambiare i voti.
 
 Nessuna basta da sola: si mettono insieme. Lo stesso trucco, con il testo nascosto, è nel PDF

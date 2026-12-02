@@ -197,3 +197,11 @@ def test_leggi_pdf_rovinato_non_si_blocca(tmp_path):
 def test_assistente_offre_leggi_pdf():
     testo = _testo("lezione4/07_assistente.py")
     assert '"name": "leggi_pdf"' in testo and "LEGGI_PDF]" in testo
+
+
+def test_assistente_controlla_i_permessi_prima_di_eseguire():
+    testo = _testo("lezione4/07_assistente.py")
+    assert "import permessi" in testo
+    controllo = testo.index("permessi.controlla(")
+    assert controllo < testo.index("cerca_documenti(argomenti"), "il permesso si controlla prima di eseguire"
+    assert controllo < testo.index("registro.chiama(")
