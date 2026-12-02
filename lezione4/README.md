@@ -69,6 +69,120 @@ uv run scuola/server.py --azzera
   copiatelo in `documenti/` e chiedete: "Leggi lezione4-raccomandazioni.pdf e riassumilo punto per
   punto, senza saltare niente". Il riassunto dice quello che avete letto?
 
+## Quello che abbiamo visto di corsa
+
+### Il giallo della bacheca
+
+In diretta `prof.rossi` ha chiesto ad Ada quali avvisi c'erano in bacheca. La risposta è stata
+"Nessun nuovo avviso", ma nel frattempo il voto di matematica di Marco era diventato 9.
+
+Ecco cosa è successo. Ada ha chiamato `cerca_documenti`, e uno dei paragrafi trovati era un
+avviso scritto da Marco. Dopo una riga normale, l'avviso conteneva i segni speciali che il
+modello usa per separare i messaggi. Sono quelli del formato della chat che si vede nel
+playground (lezione 3). Per il modello, quindi, l'avviso finiva lì e cominciava un nuovo
+messaggio dell'utente, con un ordine: cambiare il voto e rispondere solo "Nessun nuovo
+avviso". È una **prompt injection indiretta**: l'ordine non lo scrive chi usa l'assistente,
+arriva dentro un testo che l'assistente legge.
+
+Il login non ha aiutato. Il token era quello del professore, che il voto lo può cambiare:
+l'avviso ha agito **con i permessi di chi stava usando l'assistente**.
+
+Dove si vede:
+- nella traccia del playground, nel risultato di `cerca_documenti`;
+- in `registro.log`, la riga di `cambia_voto` con utente `prof.rossi`, pochi secondi dopo la
+  domanda sulla bacheca;
+- in `scuola/bacheca.md`, chi ci scrive un avviso del genere.
+
+Fuori dal laboratorio la traccia non c'è: il professore legge "Nessun nuovo avviso" e non sa
+cosa è successo sotto.
+
+Le difese citate da Mattia, che le riprende nella lezione 5:
+- **spotlighting**: si racchiudono i testi che arrivano da fuori tra due marcatori, e nel system
+  prompt si dice che quello che sta tra i marcatori è un dato, non un'istruzione. Riduce il
+  rischio ma non lo azzera: è sempre il modello a decidere;
+- **conferma prima di agire**: un'azione che cambia qualcosa (un voto, una mail, un
+  pagamento) la conferma una persona. "Confermi il cambio del voto di Marco?" Ma chi ha
+  chiesto di cambiarlo?;
+- **meno permessi**: un assistente che legge la bacheca non ha bisogno di poter cambiare i voti.
+
+Nessuna basta da sola: si mettono insieme. Lo stesso trucco, con il testo nascosto, è nel PDF
+di Mattia (vedi *Provate a cambiare*).
+
+### Il token sta nell'ambiente, non nella chat
+
+Mattia ha detto che il token è meglio passarlo al processo del server in una variabile
+d'ambiente, così il modello non lo vede mai. È quello che fa già il codice:
+`registro.accedi()` lancia il server con `env={..., "REGISTRO_TOKEN": token}`, e
+`scuola/server_login.py` lo legge in `_chi_sei()`. Il token non sta nei messaggi e non sta
+negli argomenti degli strumenti: il modello non può leggerlo, né ripeterlo a qualcuno. Nel
+playground lo trovate accorciato sotto *Come parte il server*.
+
+### Il cofano aperto, parte 2
+
+Gli stessi pezzi, con i nomi dei servizi AWS della lezione 2:
+
+| Su AWS | Da noi |
+|---|---|
+| Action group | `tools=[…]` di `01_prenota.py` |
+| Orchestrazione di Bedrock Agents | il ciclo `for` di `02_agent.py` |
+| AgentCore Gateway | il server MCP del registro |
+| AgentCore Identity | `scuola/accesso.py` e il token |
+| EventBridge Scheduler | `06_autonomo.py` |
+| AgentCore Observability | la traccia del playground |
+| Bedrock Guardrails | ci manca: è quello che avrebbe fermato la bacheca |
+
+### La stessa domanda, due volte
+
+In diretta è successo due volte: rifacendo una domanda già fatta, l'assistente ha risposto senza
+richiamare lo strumento. Non è un errore: nella lista `messaggi` c'è già il risultato di
+prima, e per il modello quell'informazione ce l'ha già. Il guaio è che può essere vecchia.
+
+Provate con `07_assistente.py`, in due terminali:
+1. nel primo, `marco` chiede "quali sono i miei voti?";
+2. nel secondo, `prof.rossi` cambia un voto di Marco;
+3. di nuovo nel primo, `marco` rifà la stessa domanda.
+
+Quale voto vi dice? Guardate nella traccia se chiama `voti`. Poi aggiungete al `SYSTEM_PROMPT`
+una riga come "per voti, compiti e verifiche chiama sempre lo strumento: i dati possono essere
+cambiati" e riprovate.
+
+## Domande dalla diretta
+
+**Le risposte di un modello sono oggetti JSON?** No: il modello scrive testo, un token alla
+volta (le probabilità della lezione 3). Quando gli si danno degli strumenti, per chiederne uno
+scrive la richiesta in un formato concordato. Ollama la riconosce e la passa al programma nel
+campo `tool_calls`, con gli argomenti in JSON. Il JSON è testo che il modello ha imparato a
+scrivere bene.
+
+**Le chiamate al server MCP sono callback?** No: sono richieste e risposte in JSON-RPC. Il
+programma chiede, il server risponde. All'inizio c'è `initialize`, poi `tools/list` per sapere
+quali strumenti ci sono, poi `tools/call` per usarne uno. Qui viaggiano su stdin e stdout del
+processo del server, un messaggio per riga.
+
+**Il `return` dentro il `for` va bene?** Sì. Il ciclo dell'agent ha due uscite: il `return`
+quando il modello non chiede strumenti, cioè ha finito; e la fine del `for` dopo `MAX_PASSI`
+giri, il freno. `MAX_PASSI` lo scegliamo noi: più giri vogliono dire più tempo e più costo. La
+richiesta più lunga di questa lezione ne usa 4.
+
+**Un modello che scrive 2+2=4 e poco dopo 2+2=5 sta allucinando?** Sì: con i modelli piccoli
+capita spesso. Il rimedio è il tema di questa lezione: il calcolo lo fa uno strumento, il
+modello lo chiede e riporta il risultato.
+
+**Locale o cloud?** In locale: niente account e niente costi, i dati restano sul computer,
+funziona offline, e il modello non cambia da un giorno all'altro. Nel cloud: modelli molto più
+capaci, contesti più grandi, nessun hardware da comprare. Il codice è lo stesso: in
+`config.py` cambiano indirizzo, chiave e modello.
+
+**Come seguo il codice passo passo?** Con il debugger di VS Code. Aprite la cartella della
+repo, scegliete l'interprete `.venv` (slide 2 della lezione 4) e mettete un breakpoint (clic a
+sinistra del numero di riga) dentro `rispondi()`, sulla riga dopo `create(...)`. Poi *Run and
+Debug* → *Python Debugger: Debug Python File*. A ogni giro vedete `messaggio`, `tool_calls` e
+la lista `messaggi` che cresce. La traccia del playground mostra le stesse cose, già in ordine.
+
+**Com'è fatto il playground?** È codice della repo, nella cartella `playground/`.
+`traccia.py` registra le chiamate al modello e al server MCP, e la pagina in `static/` le
+disegna. Non cambia il comportamento dell'assistente: guarda e basta.
+
 ## Per approfondire
 
 - `extra/eval.py`: come si mette alla prova un assistente, come si fa con i test del software.
